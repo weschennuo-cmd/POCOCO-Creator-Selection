@@ -7,11 +7,11 @@ import { allDiscs, collections, initialInventory } from "@/lib/catalog";
 export default function Admin(){
   const [password,setPassword]=useState(""),[open,setOpen]=useState(false),[inventory,setInventory]=useState(initialInventory);
   const [configured,setConfigured]=useState(false),[filter,setFilter]=useState("all"),[message,setMessage]=useState(""),[saving,setSaving]=useState(false);
-  useEffect(()=>{fetch("/api/inventory").then(r=>r.json()).then(x=>{if(x.inventory)setInventory(x.inventory);setConfigured(!!x.configured)})},[]);
+  useEffect(()=>{fetch(withBasePath("/api/inventory")).then(r=>r.json()).then(x=>{if(x.inventory)setInventory(x.inventory);setConfigured(!!x.configured)})},[]);
   const visible=useMemo(()=>allDiscs.filter(x=>filter==="all"||x.collectionId===filter),[filter]);
   async function save(){
     setSaving(true);setMessage("");
-    const r=await fetch("/api/inventory",{method:"POST",headers:{"Content-Type":"application/json","x-admin-password":password},body:JSON.stringify({inventory})});
+    const r=await fetch(withBasePath("/api/inventory"),{method:"POST",headers:{"Content-Type":"application/json","x-admin-password":password},body:JSON.stringify({inventory})});
     const x=await r.json();setSaving(false);setMessage(r.ok?"Inventory saved. Creator choices are now up to date.":x.error);
     if(r.status===401)setOpen(false);
   }
