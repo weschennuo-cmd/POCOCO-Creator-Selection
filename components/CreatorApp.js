@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { allDiscs, collections, initialInventory, projectors } from "@/lib/catalog";
-import { withBasePath } from "@/lib/base-path";
+import { readInventoryFromSupabase } from "@/lib/supabase-client";
 import { Hero, Progress, ProjectorStep, DiscStep, DetailsStep, ReviewStep, VideoModal } from "./Steps";
 
-const blank={fullName:"",country:"",state:"",city:"",address1:"",address2:"",postalCode:"",phone:""};
+const blank={fullName:"",country:"",state:"",city:"",address1:"",postalCode:"",phone:""};
 
 export default function CreatorApp(){
   const [step,setStep]=useState(1),[projector,setProjector]=useState(""),[mode,setMode]=useState("");
@@ -15,7 +15,7 @@ export default function CreatorApp(){
   useEffect(()=>{
     const saved=localStorage.getItem("pococo-selection");
     if(saved)try{const x=JSON.parse(saved);setProjector(x.projector||"");setMode(x.mode||"");setSetId(x.setId||"");setCustom(x.custom||{mono:[],color:[]});setDetails({...blank,...x.details})}catch{}
-    fetch(withBasePath("/api/inventory")).then(r=>r.json()).then(x=>x.inventory&&setInventory(x.inventory));
+    readInventoryFromSupabase().then(remote=>setInventory({...initialInventory,...remote})).catch(()=>setInventory(initialInventory));
   },[]);
   useEffect(()=>localStorage.setItem("pococo-selection",JSON.stringify({projector,mode,setId,custom,details})),[projector,mode,setId,custom,details]);
   const mono=useMemo(()=>allDiscs.filter(x=>x.type==="mono"),[]),color=useMemo(()=>allDiscs.filter(x=>x.type==="color"),[]);
@@ -27,7 +27,7 @@ export default function CreatorApp(){
     const out=["Hi,","","Here are my POCOCO product selections and shipping details:","","PROJECTOR",`Color: ${projectorItem?.name}`,"","DISC SELECTION"];
     if(mode==="collection")out.push("Option: Recommended Collection",`Collection: ${collection?.name}`);
     else{out.push("Option: Custom Disc Set","","Black-and-White Discs:");custom.mono.forEach((id,i)=>out.push(`${i+1}. ${allDiscs.find(x=>x.id===id)?.name}`));out.push("","Colorful Discs:");custom.color.forEach((id,i)=>out.push(`${i+1}. ${allDiscs.find(x=>x.id===id)?.name}`))}
-    out.push("","SHIPPING DETAILS",`Full Name: ${details.fullName}`,`Country: ${details.country}`,`State/Province: ${details.state}`,`City: ${details.city}`,`Address Line 1: ${details.address1}`,`Address Line 2: ${details.address2||"N/A"}`,`Postal Code: ${details.postalCode}`,`Phone Number: ${details.phone}`,"","I have reviewed the information above and confirmed that it is correct.","","Thank you!");
+    out.push("","SHIPPING DETAILS",`Full Name: ${details.fullName}`,`Country: ${details.country}`,`State/Province: ${details.state}`,`City: ${details.city}`,`Address Line 1: ${details.address1}`,`Postal Code: ${details.postalCode}`,`Phone Number: ${details.phone}`,"","I have reviewed the information above and confirmed that it is correct.","","Thank you!");
     return out.join("\n");
   };
   const copy=async()=>{await navigator.clipboard.writeText(result());setCopied(true);setTimeout(()=>setCopied(false),3000)};
